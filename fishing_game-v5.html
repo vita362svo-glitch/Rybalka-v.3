@@ -1,0 +1,1750 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Рыбалка — Спиннинг и Поплавок</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d233a;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      color: #f8fafc;
+      touch-action: manipulation;
+    }
+
+    #gameCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    .hud-top {
+      position: fixed;
+      top: 12px;
+      left: 10px;
+      right: 10px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .hud-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 7px;
+      pointer-events: auto;
+    }
+
+    .stats-pill {
+      background: rgba(8, 15, 28, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #ffffff;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+      white-space: nowrap;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 11px;
+      padding: 8px 13px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.26);
+      transition: transform 0.08s ease, filter 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-sky {
+      background: #4ab4f5;
+      color: #ffffff;
+    }
+
+    .btn-amber {
+      background: #f5b324;
+      color: #ffffff;
+    }
+
+    .btn-lime {
+      background: #76c81d;
+      color: #ffffff;
+    }
+
+    .btn-red {
+      background: #ef4444;
+      color: #ffffff;
+    }
+
+    .bottom-dock {
+      position: fixed;
+      bottom: 14px;
+      left: 12px;
+      right: 12px;
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      pointer-events: none;
+    }
+
+    .main-action {
+      pointer-events: auto;
+      width: min(560px, 95vw);
+      min-height: 54px;
+      border-radius: 14px;
+      border: none;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      color: #ffffff;
+      background: #1789b8;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+      cursor: pointer;
+      padding: 10px 18px;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+
+    .main-action:active {
+      transform: scale(0.98);
+    }
+
+    .main-action.strike {
+      background: #eab308;
+      color: #1c1917;
+    }
+
+    .main-action.pull {
+      background: #16a34a;
+      color: #ffffff;
+    }
+
+    .gear-bar {
+      pointer-events: auto;
+      background: rgba(8, 17, 30, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 5px 11px;
+      font-size: 11px;
+      color: #cbd5e1;
+      text-align: center;
+      max-width: 96vw;
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(3, 8, 17, 0.76);
+      backdrop-filter: blur(5px);
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(760px, 96vw);
+      max-height: 86vh;
+      background: linear-gradient(180deg, #13243b 0%, #0a1424 100%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+    }
+
+    .modal-head {
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      padding: 10px 14px;
+      overflow-x: auto;
+      background: rgba(6, 12, 22, 0.55);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .tab-btn {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #94a3b8;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tab-btn.active {
+      background: #4ab4f5;
+      color: #061826;
+      border-color: transparent;
+    }
+
+    .modal-body {
+      padding: 14px 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: 15px;
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .card.selected {
+      border-color: #4ab4f5;
+      background: rgba(74, 180, 245, 0.12);
+    }
+
+    .card-thumb {
+      width: 68px;
+      height: 54px;
+      border-radius: 11px;
+      background: rgba(5, 13, 25, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 68px;
+      overflow: hidden;
+    }
+
+    .card-info {
+      flex: 1 1 220px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .card-sub {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 3px;
+    }
+
+    .item-inspector {
+      background: rgba(7, 16, 30, 0.92);
+      border: 1px solid rgba(125, 211, 252, 0.28);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .inspector-photo {
+      width: 116px;
+      height: 88px;
+      border-radius: 14px;
+      background: radial-gradient(circle at 30% 25%, rgba(56, 189, 248, 0.18), rgba(6, 14, 26, 0.95));
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 116px;
+    }
+
+    .inspector-details {
+      flex: 1 1 240px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .inspector-name {
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    .inspector-desc {
+      font-size: 12px;
+      color: #cbd5e1;
+      line-height: 1.4;
+    }
+
+    .inspector-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .stat-chip {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .promo-box {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(125, 211, 252, 0.25);
+      border-radius: 15px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .promo-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .promo-input {
+      flex: 1 1 190px;
+      background: rgba(5, 12, 22, 0.92);
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      border-radius: 11px;
+      padding: 10px 13px;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .promo-msg {
+      font-size: 13px;
+      font-weight: 700;
+      min-height: 18px;
+    }
+
+    .catch-popup {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 50;
+      width: min(360px, 88vw);
+      background: linear-gradient(180deg, #162b49 0%, #0a1424 100%);
+      border: 2px solid #f5b324;
+      border-radius: 20px;
+      padding: 18px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    }
+
+    .catch-popup.show {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <div class="hud-top">
+    <div class="hud-row">
+      <div class="stats-pill">
+        Баланс: <span id="balVal">$0</span> | Вес: <span id="wtVal">0.0 кг</span>
+      </div>
+    </div>
+    <div class="hud-row">
+      <button id="modeBtn" class="btn btn-sky" type="button">Режим: Спиннинг</button>
+      <button id="cutBtn" class="btn btn-red" type="button" style="display:none;">✂ Обрезать</button>
+      <button id="shopBtn" class="btn btn-amber" type="button">Магазин</button>
+      <button id="keepnetBtn" class="btn btn-lime" type="button">Садок (<span id="countVal">0</span>)</button>
+      <button id="locBtn" class="btn btn-sky" type="button">Локации</button>
+    </div>
+  </div>
+
+  <div id="catchPopup" class="catch-popup">
+    <div id="catchName" style="font-size:22px;font-weight:900;">-</div>
+    <div id="catchInfo" style="font-size:14px;color:#cbd5e1;margin-top:6px;">-</div>
+    <div id="catchPrice" style="font-size:18px;font-weight:900;color:#4ade80;margin-top:8px;">+$0</div>
+  </div>
+
+  <div class="bottom-dock">
+    <button id="mainBtn" class="main-action" type="button">ЗАБРОСИТЬ</button>
+    <div id="gearBar" class="gear-bar"></div>
+  </div>
+
+  <div id="shopModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title">Магазин</div>
+        <button class="close-btn" data-close="shopModal" type="button">✕</button>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="rods" type="button">Удочки</button>
+        <button class="tab-btn" data-tab="lines" type="button">Лески</button>
+        <button class="tab-btn" data-tab="reels" type="button">Катушки</button>
+        <button class="tab-btn" data-tab="baits" type="button">Насадки и Воблеры</button>
+        <button class="tab-btn" data-tab="skins" type="button">Скины</button>
+        <button class="tab-btn" data-tab="locations" type="button">Локации</button>
+        <button class="tab-btn" data-tab="fireflies" type="button">Светлячки</button>
+        <button class="tab-btn" data-tab="promos" type="button">Промокоды</button>
+      </div>
+      <div id="shopBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="keepnetModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title">Садок</div>
+        <button class="close-btn" data-close="keepnetModal" type="button">✕</button>
+      </div>
+      <div id="keepnetBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="locModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title">Локации</div>
+        <button class="close-btn" data-close="locModal" type="button">✕</button>
+      </div>
+      <div id="locBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+
+      const balVal = document.getElementById("balVal");
+      const wtVal = document.getElementById("wtVal");
+      const countVal = document.getElementById("countVal");
+      const modeBtn = document.getElementById("modeBtn");
+      const cutBtn = document.getElementById("cutBtn");
+      const shopBtn = document.getElementById("shopBtn");
+      const keepnetBtn = document.getElementById("keepnetBtn");
+      const locBtn = document.getElementById("locBtn");
+      const mainBtn = document.getElementById("mainBtn");
+      const gearBar = document.getElementById("gearBar");
+
+      const catchPopup = document.getElementById("catchPopup");
+      const catchName = document.getElementById("catchName");
+      const catchInfo = document.getElementById("catchInfo");
+      const catchPrice = document.getElementById("catchPrice");
+
+      const shopModal = document.getElementById("shopModal");
+      const shopBody = document.getElementById("shopBody");
+      const keepnetModal = document.getElementById("keepnetModal");
+      const keepnetBody = document.getElementById("keepnetBody");
+      const locModal = document.getElementById("locModal");
+      const locBody = document.getElementById("locBody");
+
+      const RODS = [
+        { id: "bamboo", name: "Бамбуковая удочка", price: 0, maxKg: 2.0, power: 1.0, tier: 1, color: "#9c6334", desc: "Базовая удочка для поплавка." },
+        { id: "fiberglass", name: "Стеклопластик", price: 900, maxKg: 4.5, power: 1.25, tier: 2, color: "#d97706", desc: "Усиленное удилище из стеклопластика." },
+        { id: "carbon", name: "Карбон", price: 2800, maxKg: 8.5, power: 1.55, tier: 3, color: "#1e293b", desc: "Лёгкое карбоновое удилище для спиннинга." },
+        { id: "titan", name: "Титан", price: 6800, maxKg: 16.0, power: 1.9, tier: 4, color: "#0284c7", desc: "Титановое удилище для крупной рыбы." }
+      ];
+
+      const LINES = [
+        { id: "basic_line", name: "Обычная леска", price: 0, tensionMult: 1.0, isStarter: true, color: "#bae6fd", desc: "Базовая леска для поплавка." },
+        { id: "mono_pro", name: "Усиленная леска", price: 600, tensionMult: 0.85, isStarter: false, color: "#7dd3fc", desc: "Подходит для спиннинга и снижает натяжение." },
+        { id: "fluoro", name: "Флюорокарбон", price: 1700, tensionMult: 0.70, isStarter: false, color: "#67e8f9", desc: "Меньше заметна и меньше тянется." },
+        { id: "braid", name: "Плетёный шнур", price: 3900, tensionMult: 0.56, isStarter: false, color: "#fde047", desc: "Высокая прочность при рывках." }
+      ];
+
+      const REELS = [
+        { id: "no_reel", name: "Без катушки", price: 0, speed: 0.92, control: 0.92, isDummy: true, desc: "Оснастка без катушки." },
+        { id: "reel_1", name: "Катушка Стандарт", price: 800, speed: 1.18, control: 1.10, isDummy: false, desc: "Стандартная безынерционная катушка." },
+        { id: "reel_2", name: "Катушка Про", price: 2200, speed: 1.42, control: 1.25, isDummy: false, desc: "Ускоренная подмотка и контроль." },
+        { id: "reel_3", name: "Катушка Турбо", price: 4800, speed: 1.70, control: 1.42, isDummy: false, desc: "Максимальная скорость подмотки." }
+      ];
+
+      const BAITS = [
+        { id: "worm", name: "Червь", kind: "bait", price: 0, biteBoost: 1.0, color: "#ef6c94", desc: "Насадка для поплавочной ловли." },
+        { id: "corn", name: "Кукуруза", kind: "bait", price: 350, biteBoost: 1.18, color: "#facc15", desc: "Насадка для поплавочной ловли." },
+        { id: "wobbler_orange", name: "Воблер Оранжевый", kind: "lure", price: 700, biteBoost: 1.1, color: "#f97316", desc: "Приманка для проводки в спиннинге." },
+        { id: "wobbler_blue", name: "Воблер Синий", kind: "lure", price: 1850, biteBoost: 1.3, color: "#38bdf8", desc: "Приманка для проводки в спиннинге." },
+        { id: "wobbler_gold", name: "Воблер Золотой", kind: "lure", price: 3600, biteBoost: 1.5, color: "#facc15", desc: "Приманка для проводки в спиннинге." }
+      ];
+
+      const SKINS = [
+        { id: "red_hat", name: "Рыбак в красной кепке", price: 0, sizeBonus: 0.0, diffCut: 0.0, hat: "#ef4444", shirt: "#e11d48", desc: "Образ рыбака в красной кепке." },
+        { id: "blue_pro", name: "Морской рыбак", price: 1500, sizeBonus: 0.14, diffCut: 0.08, hat: "#0284c7", shirt: "#0369a1", desc: "Образ рыбака в синей кепке." },
+        { id: "gold_master", name: "Мастер рыбалки", price: 4200, sizeBonus: 0.28, diffCut: 0.16, hat: "#f59e0b", shirt: "#b45309", desc: "Образ рыбака в золотой кепке." }
+      ];
+
+      const LOCATIONS = [
+        { id: "cliff_pond", name: "Обрыв у пруда", time: "День", cost: 0, minKg: 0.25, maxKg: 2.8, skyTop: "#6dbef5", skyBot: "#b6e1fc", waterTop: "#06497a", waterBot: "#032642", night: false, desc: "День у обрыва над водой." },
+        { id: "river", name: "Быстрая река", time: "День", cost: 1400, minKg: 0.6, maxKg: 6.0, skyTop: "#5aa9e6", skyBot: "#cce8ff", waterTop: "#095c7a", waterBot: "#042c3d", night: false, desc: "Проточная вода с крупной рыбой." },
+        { id: "sunset", name: "Локация Закат", time: "Закат", cost: 2500, minKg: 1.0, maxKg: 9.5, skyTop: "#6d2839", skyBot: "#f59e0b", waterTop: "#7c2d12", waterBot: "#1e1b4b", night: false, desc: "Вечерний закат над водоёмом." },
+        { id: "night", name: "Локация Ночь", time: "Ночь", cost: 4000, minKg: 1.5, maxKg: 14.0, skyTop: "#050b18", skyBot: "#16294a", waterTop: "#092342", waterBot: "#020b18", night: true, desc: "Ночной водоём под звёздами." }
+      ];
+
+      const FIREFLY_ITEM = {
+        id: "firefly_pack",
+        name: "Светлячок",
+        price: 500,
+        desc: "Светлячок для ночной/поплавочной ловли."
+      };
+
+      const FLOAT_FISH = [
+        { name: "Карась", color: "#ea9c2e", weightMult: 0.45 },
+        { name: "Окунь", color: "#f97316", weightMult: 0.55 },
+        { name: "Плотва", color: "#94a3b8", weightMult: 0.42 },
+        { name: "Лещ", color: "#cbd5e1", weightMult: 0.72 }
+      ];
+
+      const SPIN_FISH = [
+        { name: "Щука", color: "#22c55e", weightMult: 0.92 },
+        { name: "Судак", color: "#38bdf8", weightMult: 0.85 },
+        { name: "Сом", color: "#475569", weightMult: 1.15 }
+      ];
+
+      const PROMOS = {
+        saxertpaw: {
+          msg: "Промокод активирован: выдана удочка «Карбон»",
+          run(s) {
+            if (!s.ownedRods.includes("carbon")) s.ownedRods.push("carbon");
+            s.rodId = "carbon";
+          }
+        },
+        gg183: {
+          msg: "Промокод активирован: +$4000",
+          run(s) { s.balance += 4000; }
+        },
+        start1: {
+          msg: "Промокод активирован: +$500",
+          run(s) { s.balance += 500; }
+        },
+        fish2: {
+          msg: "Промокод активирован: +$1200",
+          run(s) { s.balance += 1200; }
+        },
+        bugfix: {
+          msg: "Промокод активирован: +$2500 и 2 светлячка",
+          run(s) {
+            s.balance += 2500;
+            s.fireflies += 2;
+          }
+        },
+        spin3: {
+          msg: "Промокод активирован: выданы снасти для спиннинга",
+          run(s) {
+            if (!s.ownedLines.includes("fluoro")) s.ownedLines.push("fluoro");
+            if (!s.ownedReels.includes("reel_2")) s.ownedReels.push("reel_2");
+            if (!s.ownedBaits.includes("wobbler_orange")) s.ownedBaits.push("wobbler_orange");
+            s.lineId = "fluoro";
+            s.reelId = "reel_2";
+            s.baitId = "wobbler_orange";
+          }
+        }
+      };
+
+      const state = {
+        balance: 0,
+        mode: "spin",
+        phase: "idle",
+        locId: "cliff_pond",
+        unlockedLocs: ["cliff_pond"],
+
+        ownedRods: ["bamboo"],
+        rodId: "bamboo",
+
+        ownedLines: ["basic_line"],
+        lineId: "basic_line",
+
+        ownedReels: ["no_reel"],
+        reelId: "no_reel",
+
+        ownedBaits: ["worm"],
+        baitId: "worm",
+
+        ownedSkins: ["red_hat"],
+        skinId: "red_hat",
+
+        fireflies: 0,
+        keepnet: [],
+        maxKeepnet: 15,
+        usedPromos: [],
+
+        castTimer: 0,
+        waitTimer: 0,
+        biteTimer: 0,
+
+        lureX: 0,
+        lureY: 0,
+        retrieveSteps: 0,
+        retrieveGoal: 7,
+        wobble: 0,
+
+        bobberX: 0,
+        bobberY: 0,
+        bobberDip: 0,
+
+        hookedFish: null,
+        progress: 0.25,
+        tension: 0.22,
+        pulling: false,
+        burst: 0,
+        surge: 0,
+        surgeTimer: 0,
+
+        fishList: [],
+        stars: [],
+        activeTab: "rods",
+        selectedShopId: {
+          rods: "fiberglass",
+          lines: "mono_pro",
+          reels: "reel_1",
+          baits: "wobbler_orange",
+          skins: "blue_pro",
+          locations: "river",
+          fireflies: "firefly_pack"
+        },
+        selectedLocId: "cliff_pond",
+        popupTimer: 0,
+        time: 0
+      };
+
+      function getRod() { return RODS.find((x) => x.id === state.rodId) || RODS[0]; }
+      function getLine() { return LINES.find((x) => x.id === state.lineId) || LINES[0]; }
+      function getReel() { return REELS.find((x) => x.id === state.reelId) || REELS[0]; }
+      function getBait() { return BAITS.find((x) => x.id === state.baitId) || BAITS[0]; }
+      function getSkin() { return SKINS.find((x) => x.id === state.skinId) || SKINS[0]; }
+      function getLoc() { return LOCATIONS.find((x) => x.id === state.locId) || LOCATIONS[0]; }
+
+      function checkSpinReady() {
+        const missing = [];
+        if (getRod().tier < 3) missing.push("Карбон");
+        if (getBait().kind !== "lure") missing.push("Воблер");
+        if (getLine().isStarter) missing.push("Леска");
+        if (getReel().isDummy) missing.push("Катушка");
+        return { ok: missing.length === 0, missing };
+      }
+
+      function initBgItems() {
+        state.fishList = [
+          { nx: 0.56, ny: 0.58, s: 0.025, sz: 11, col: "#e09132", ph: 0.4 },
+          { nx: 0.76, ny: 0.61, s: -0.02, sz: 9, col: "#eab308", ph: 1.7 },
+          { nx: 0.72, ny: 0.73, s: 0.018, sz: 10, col: "#7c8b9e", ph: 2.5 },
+          { nx: 0.85, ny: 0.82, s: -0.022, sz: 8.5, col: "#2589bd", ph: 3.9 }
+        ];
+        state.stars = [];
+        for (let i = 0; i < 35; i++) {
+          state.stars.push({ nx: Math.random(), ny: Math.random() * 0.42, r: 1 + Math.random() * 1.4, ph: Math.random() * 6 });
+        }
+      }
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
+        canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener("resize", resize);
+      resize();
+      initBgItems();
+
+      function resetRound() {
+        state.phase = "idle";
+        state.pulling = false;
+        state.castTimer = 0;
+        state.waitTimer = 0;
+        state.biteTimer = 0;
+        state.retrieveSteps = 0;
+        state.wobble = 0;
+        state.bobberDip = 0;
+        state.hookedFish = null;
+        state.progress = 0;
+        state.tension = 0;
+        state.burst = 0;
+        state.surge = 0;
+        cutBtn.style.display = "none";
+      }
+
+      function toggleMode() {
+        if (state.mode === "spin") {
+          state.mode = "float";
+          if (state.phase !== "idle") resetRound();
+        } else {
+          const check = checkSpinReady();
+          if (!check.ok) {
+            state.mode = "float";
+            if (state.phase !== "idle") resetRound();
+            updateUI();
+            return;
+          }
+          state.mode = "spin";
+          if (state.phase !== "idle") resetRound();
+        }
+        updateUI();
+      }
+
+      function startCast() {
+        if (state.keepnet.length >= state.maxKeepnet) {
+          return;
+        }
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const waterY = h * 0.46;
+
+        if (state.mode === "spin") {
+          const check = checkSpinReady();
+          if (!check.ok) {
+            state.mode = "float";
+            updateUI();
+            return;
+          }
+          state.phase = "casting";
+          state.castTimer = 0.45;
+          state.lureX = w * 0.72;
+          state.lureY = waterY + 54;
+          state.retrieveSteps = 0;
+          state.retrieveGoal = 7;
+          cutBtn.style.display = "inline-flex";
+        } else {
+          state.phase = "waiting";
+          state.waitTimer = 5 + Math.random() * 10;
+          state.bobberX = w * 0.64;
+          state.bobberY = waterY;
+          state.bobberDip = 0;
+          cutBtn.style.display = "inline-flex";
+        }
+        updateUI();
+      }
+
+      function makeFish(isSpin) {
+        const loc = getLoc();
+        const skin = getSkin();
+        const pool = isSpin ? SPIN_FISH : FLOAT_FISH;
+        const base = pool[Math.floor(Math.random() * pool.length)];
+        const span = loc.minKg + Math.random() * (loc.maxKg - loc.minKg);
+        const nightBoost = loc.night ? 1.12 : 1.0;
+        const weight = Math.max(0.15, Number((span * base.weightMult * (1 + skin.sizeBonus) * nightBoost).toFixed(2)));
+        const overFactor = Math.max(0, weight / getRod().maxKg - 0.65);
+        const diff = Math.min(1.75, Math.max(0.55, 0.76 + weight * 0.065 + overFactor * 0.5 - skin.diffCut));
+        return { name: base.name, color: base.color, weight, diff };
+      }
+
+      function startFight(fish) {
+        state.phase = "fighting";
+        state.hookedFish = fish;
+        state.progress = 0.25;
+        state.tension = 0.24;
+        state.pulling = false;
+        state.burst = 0.14;
+        state.surge = 0.25;
+        state.surgeTimer = 0.5;
+        cutBtn.style.display = "inline-flex";
+        updateUI();
+      }
+
+      function onRetrieveTap() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const waterY = h * 0.46;
+
+        state.retrieveSteps = Math.min(state.retrieveGoal, state.retrieveSteps + 1);
+        const ratio = state.retrieveSteps / state.retrieveGoal;
+        state.lureX = w * (0.72 - ratio * 0.34);
+        state.lureY = waterY + 54 + Math.sin(state.retrieveSteps * 1.4) * 10;
+        state.wobble = 1;
+
+        const boost = getBait().biteBoost || 1;
+        if (Math.random() < (0.14 + ratio * 0.18) * boost) {
+          startFight(makeFish(true));
+          return;
+        }
+
+        if (state.retrieveSteps >= state.retrieveGoal) {
+          if (Math.random() < 0.72) {
+            startFight(makeFish(true));
+          } else {
+            resetRound();
+            updateUI();
+          }
+          return;
+        }
+        updateUI();
+      }
+
+      function catchSuccess() {
+        const f = state.hookedFish;
+        if (!f) { resetRound(); updateUI(); return; }
+        const price = Math.max(25, Math.round(f.weight * 200));
+        state.keepnet.push({
+          id: Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          name: f.name,
+          weight: f.weight,
+          price,
+          color: f.color
+        });
+        catchName.textContent = f.name;
+        catchInfo.textContent = `${f.weight.toFixed(2)} кг`;
+        catchPrice.textContent = `+$${price}`;
+        catchPopup.classList.add("show");
+        state.popupTimer = 2.0;
+        resetRound();
+        updateUI();
+      }
+
+      function catchFail() {
+        resetRound();
+        updateUI();
+      }
+
+      function buildItemPhotoSVG(category, item, sizeW, sizeH) {
+        sizeW = sizeW || 96;
+        sizeH = sizeH || 74;
+        if (category === "rods") {
+          const col = item.color || "#9c6334";
+          return `<svg width="${sizeW}" height="${sizeH}" viewBox="0 0 100 76" xmlns="http://www.w3.org/2000/svg">
+            <line x1="14" y1="62" x2="86" y2="14" stroke="${col}" stroke-width="6" stroke-linecap="round"/>
+            <rect x="12" y="58" width="16" height="7" rx="3" transform="rotate(-34 20 61)" fill="#334155"/>
+            <circle cx="42" cy="43" r="3" fill="#e2e8f0"/>
+            <circle cx="64" cy="28" r="2.5" fill="#e2e8f0"/>
+            <line x1="86" y1="14" x2="86" y2="54" stroke="#bae6fd" stroke-width="1.5" stroke-dasharray="3 2"/>
+          </svg>`;
+        }
+        if (category === "lines") {
+          const col = item.color || "#bae6fd";
+          return `<svg width="${sizeW}" height="${sizeH}" viewBox="0 0 100 76" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="50" cy="40" rx="26" ry="20" fill="#1e293b" stroke="#64748b" stroke-width="2.5"/>
+            <ellipse cx="50" cy="36" rx="22" ry="15" fill="none" stroke="${col}" stroke-width="4.5"/>
+            <ellipse cx="50" cy="31" rx="22" ry="15" fill="none" stroke="${col}" stroke-width="4.5"/>
+            <ellipse cx="50" cy="26" rx="22" ry="15" fill="none" stroke="${col}" stroke-width="4.5"/>
+          </svg>`;
+        }
+        if (category === "reels") {
+          if (item.isDummy) {
+            return `<svg width="${sizeW}" height="${sizeH}" viewBox="0 0 100 76" xmlns="http://www.w3.org/2000/svg">
+              <line x1="22" y1="54" x2="78" y2="22" stroke="#64748b" stroke-width="5" stroke-linecap="round" stroke-dasharray="5 4"/>
+            </svg>`;
+          }
+          return `<svg width="${sizeW}" height="${sizeH}" viewBox="0 0 100 76" xmlns="http://www.w3.org/2000/svg">
+            <rect x="24" y="22" width="44" height="10" rx="4" fill="#94a3b8"/>
+            <circle cx="48" cy="44" r="17" fill="#334155" stroke="#cbd5e1" stroke-width="3"/>
+            <circle cx="48" cy="44" r="8" fill="#4ab4f5"/>
+            <line x1="48" y1="44" x2="74" y2="52" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="75" cy="52" r="4.5" fill="#f5b324"/>
+          </svg>`;
+        }
+        if (category === "baits") {
+          if (item.kind === "lure") {
+            const col = item.color || "#f97316";
+            return `<svg width="${sizeW}" height="${sizeH}" viewBox="0 0 100 76" xmlns="http://www.w3.org/2000/svg">
+              <ellipse cx="52" cy="34" rx="23" ry="10" fill="${col}"/>
+              <ellipse cx="28" cy="40" rx="8" ry="4" transform="rotate(-24 28 40)" fill="#e2e8f0"/>
+              <circle cx="66" cy="32" r="3" fill="#0f172a"/>
+              <path d="M44 44 L44 58 M38 54 L44 58 L50 54" stroke="#e2e8f0" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            </svg>`;
+          }
+          const col = item.color || "#ef6c94";
+          return `<svg width="${sizeW}" height="${sizeH}" viewBox="0 0 100 76" xmlns="http://www.w3.org/2000/svg">
+            <path d="M50 14 L50 34 C50 44 62 44 62 34" stroke="#cbd5e1" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <path d="M34 42 Q48 28 56 44 Q64 58 76 42" stroke="${col}" stroke-width="7" fill="none" stroke-linecap="round"/>
+          </svg>`;
+        }
+        if (category === "skins") {
+          return `<svg width="${sizeW}" height="${sizeH}" viewBox="0 0 100 76" xmlns="http://www.w3.org/2000/svg">
+            <rect x="33" y="42" width="34" height="24" rx="8" fill="${item.shirt || '#e11d48'}"/>
+            <circle cx="50" cy="29" r="12" fill="#f1c27d"/>
+            <path d="M37 25 A13 13 0 0 1 63 25 L71 27 L36 27 Z" fill="${item.hat || '#ef4444'}"/>
+          </svg>`;
+        }
+        if (category === "locations") {
+          return `<svg width="${sizeW}" height="${sizeH}" viewBox="0 0 100 76" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="10" width="80" height="32" rx="6" fill="${item.skyTop || '#6dbef5'}"/>
+            <rect x="10" y="38" width="80" height="28" rx="6" fill="${item.waterTop || '#06497a'}"/>
+            <rect x="10" y="24" width="24" height="42" fill="#915326"/>
+            <rect x="10" y="22" width="24" height="5" fill="#53b832"/>
+          </svg>`;
+        }
+        if (category === "fireflies") {
+          return `<svg width="${sizeW}" height="${sizeH}" viewBox="0 0 100 76" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="50" cy="38" r="22" fill="rgba(190,242,100,0.18)"/>
+            <circle cx="50" cy="38" r="9" fill="#bef264"/>
+          </svg>`;
+        }
+        return "";
+      }
+
+      modeBtn.addEventListener("click", toggleMode);
+
+      cutBtn.addEventListener("click", () => {
+        if (state.phase !== "idle") {
+          resetRound();
+          updateUI();
+        }
+      });
+
+      mainBtn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        if (state.phase === "idle") {
+          startCast();
+        } else if (state.phase === "bite") {
+          startFight(makeFish(false));
+        } else if (state.phase === "retrieving") {
+          onRetrieveTap();
+        } else if (state.phase === "fighting") {
+          if (!state.pulling) state.burst = Math.min(0.45, state.burst + 0.14);
+          state.pulling = true;
+          updateUI();
+        }
+      });
+
+      window.addEventListener("pointerup", () => {
+        if (state.pulling) {
+          state.pulling = false;
+          updateUI();
+        }
+      });
+      window.addEventListener("pointercancel", () => {
+        state.pulling = false;
+      });
+
+      document.querySelectorAll("[data-close]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const el = document.getElementById(b.getAttribute("data-close"));
+          if (el) el.classList.remove("open");
+        });
+      });
+
+      [shopModal, keepnetModal, locModal].forEach((m) => {
+        m.addEventListener("click", (e) => {
+          if (e.target === m) m.classList.remove("open");
+        });
+      });
+
+      shopBtn.addEventListener("click", () => {
+        state.pulling = false;
+        renderShop();
+        shopModal.classList.add("open");
+      });
+
+      keepnetBtn.addEventListener("click", () => {
+        state.pulling = false;
+        renderKeepnet();
+        keepnetModal.classList.add("open");
+      });
+
+      locBtn.addEventListener("click", () => {
+        state.pulling = false;
+        state.selectedLocId = state.locId;
+        renderLocations(locBody, "modal");
+        locModal.classList.add("open");
+      });
+
+      document.querySelectorAll("[data-tab]").forEach((t) => {
+        t.addEventListener("click", () => {
+          document.querySelectorAll("[data-tab]").forEach((x) => x.classList.remove("active"));
+          t.classList.add("active");
+          state.activeTab = t.getAttribute("data-tab");
+          renderShop();
+        });
+      });
+
+      function applyPromo(raw) {
+        const code = String(raw || "").trim().toLowerCase();
+        if (!code) return { ok: false, msg: "Введите промокод" };
+        if (state.usedPromos.includes(code)) return { ok: false, msg: "Уже использован" };
+        const p = PROMOS[code];
+        if (!p) return { ok: false, msg: "Неверный промокод" };
+        state.usedPromos.push(code);
+        p.run(state);
+        updateUI();
+        renderShop();
+        return { ok: true, msg: p.msg };
+      }
+
+      function renderInspector(container, opts) {
+        const box = document.createElement("div");
+        box.className = "item-inspector";
+
+        const photo = document.createElement("div");
+        photo.className = "inspector-photo";
+        photo.innerHTML = opts.photoHtml;
+
+        const details = document.createElement("div");
+        details.className = "inspector-details";
+
+        const titleEl = document.createElement("div");
+        titleEl.className = "inspector-name";
+        titleEl.textContent = opts.title;
+
+        const descEl = document.createElement("div");
+        descEl.className = "inspector-desc";
+        descEl.textContent = opts.desc;
+
+        const statsEl = document.createElement("div");
+        statsEl.className = "inspector-stats";
+        opts.stats.forEach((st) => {
+          const chip = document.createElement("span");
+          chip.className = "stat-chip";
+          chip.textContent = st;
+          statsEl.appendChild(chip);
+        });
+
+        details.appendChild(titleEl);
+        details.appendChild(statsEl);
+        details.appendChild(descEl);
+
+        const actionBtn = document.createElement("button");
+        actionBtn.type = "button";
+        actionBtn.className = opts.btnClass;
+        actionBtn.textContent = opts.btnText;
+        actionBtn.disabled = Boolean(opts.btnDisabled);
+        if (opts.onAction) {
+          actionBtn.addEventListener("click", opts.onAction);
+        }
+
+        box.appendChild(photo);
+        box.appendChild(details);
+        box.appendChild(actionBtn);
+        container.appendChild(box);
+      }
+
+      function renderLocations(target, ctxKind) {
+        target.innerHTML = "";
+        const selId = ctxKind === "modal" ? state.selectedLocId : state.selectedShopId.locations;
+        const selectedLoc = LOCATIONS.find((l) => l.id === selId) || LOCATIONS[0];
+        const ownedSel = state.unlockedLocs.includes(selectedLoc.id);
+        const curSel = state.locId === selectedLoc.id;
+
+        renderInspector(target, {
+          photoHtml: buildItemPhotoSVG("locations", selectedLoc, 104, 78),
+          title: `${selectedLoc.name} [${selectedLoc.time}]`,
+          desc: selectedLoc.desc,
+          stats: [
+            `Вес: ${selectedLoc.minKg.toFixed(1)}–${selectedLoc.maxKg.toFixed(1)} кг`,
+            `Цена: $${selectedLoc.cost}`
+          ],
+          btnClass: curSel ? "btn btn-sky" : (ownedSel ? "btn btn-sky" : "btn btn-amber"),
+          btnText: curSel ? "Активна" : (ownedSel ? "Выбрать" : `Купить ($${selectedLoc.cost})`),
+          btnDisabled: curSel,
+          onAction: () => {
+            if (ownedSel) {
+              state.locId = selectedLoc.id;
+              resetRound();
+              updateUI();
+              renderLocations(target, ctxKind);
+            } else if (state.balance >= selectedLoc.cost) {
+              state.balance -= selectedLoc.cost;
+              state.unlockedLocs.push(selectedLoc.id);
+              state.locId = selectedLoc.id;
+              resetRound();
+              updateUI();
+              renderLocations(target, ctxKind);
+            }
+          }
+        });
+
+        LOCATIONS.forEach((loc) => {
+          const owned = state.unlockedLocs.includes(loc.id);
+          const cur = state.locId === loc.id;
+          const isSel = loc.id === selectedLoc.id;
+          const card = document.createElement("div");
+          card.className = "card" + (isSel ? " selected" : "");
+          card.innerHTML = `
+            <div class="card-thumb">${buildItemPhotoSVG("locations", loc, 64, 48)}</div>
+            <div class="card-info">
+              <div class="card-title">${loc.name} [${loc.time}]</div>
+              <div class="card-sub">${cur ? "Активна" : (owned ? "Открыта" : `$${loc.cost}`)}</div>
+            </div>
+          `;
+          card.addEventListener("click", () => {
+            if (ctxKind === "modal") state.selectedLocId = loc.id;
+            else state.selectedShopId.locations = loc.id;
+            renderLocations(target, ctxKind);
+          });
+          target.appendChild(card);
+        });
+      }
+
+      function renderShop() {
+        shopBody.innerHTML = "";
+        const tab = state.activeTab;
+
+        if (tab === "locations") {
+          renderLocations(shopBody, "shop");
+          return;
+        }
+
+        if (tab === "promos") {
+          const box = document.createElement("div");
+          box.className = "promo-box";
+          box.innerHTML = `<div class="card-title">Промокоды</div>`;
+          const row = document.createElement("div");
+          row.className = "promo-row";
+          const inp = document.createElement("input");
+          inp.type = "text";
+          inp.className = "promo-input";
+          inp.placeholder = "Промокод";
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn btn-amber";
+          btn.textContent = "Применить";
+          const msg = document.createElement("div");
+          msg.className = "promo-msg";
+          const submit = () => {
+            const res = applyPromo(inp.value);
+            msg.textContent = res.msg;
+            msg.style.color = res.ok ? "#4ade80" : "#f87171";
+            if (res.ok) inp.value = "";
+          };
+          btn.addEventListener("click", submit);
+          inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
+          row.appendChild(inp);
+          row.appendChild(btn);
+          box.appendChild(row);
+          box.appendChild(msg);
+          shopBody.appendChild(box);
+          return;
+        }
+
+        if (tab === "fireflies") {
+          renderInspector(shopBody, {
+            photoHtml: buildItemPhotoSVG("fireflies", FIREFLY_ITEM, 104, 78),
+            title: FIREFLY_ITEM.name,
+            desc: FIREFLY_ITEM.desc,
+            stats: [`В наличии: ${state.fireflies}`, `Цена: $${FIREFLY_ITEM.price}`],
+            btnClass: "btn btn-amber",
+            btnText: `Купить ($${FIREFLY_ITEM.price})`,
+            btnDisabled: false,
+            onAction: () => {
+              if (state.balance >= FIREFLY_ITEM.price) {
+                state.balance -= FIREFLY_ITEM.price;
+                state.fireflies += 1;
+                updateUI();
+                renderShop();
+              }
+            }
+          });
+          return;
+        }
+
+        let list = [];
+        let owned = [];
+        let eqId = null;
+        let pickFn = null;
+        let buyFn = null;
+        let statsFn = null;
+
+        if (tab === "rods") {
+          list = RODS; owned = state.ownedRods; eqId = state.rodId;
+          pickFn = (id) => { state.rodId = id; if (state.mode === "spin" && !checkSpinReady().ok) { state.mode = "float"; resetRound(); } };
+          buyFn = (it) => { state.ownedRods.push(it.id); state.rodId = it.id; };
+          statsFn = (it) => [`Макс. вес: ${it.maxKg.toFixed(1)} кг`, `Мощность: ${it.power}`, `Цена: $${it.price}`];
+        } else if (tab === "lines") {
+          list = LINES; owned = state.ownedLines; eqId = state.lineId;
+          pickFn = (id) => { state.lineId = id; if (state.mode === "spin" && !checkSpinReady().ok) { state.mode = "float"; resetRound(); } };
+          buyFn = (it) => { state.ownedLines.push(it.id); state.lineId = it.id; };
+          statsFn = (it) => [`Натяжение: x${it.tensionMult.toFixed(2)}`, `Цена: $${it.price}`];
+        } else if (tab === "reels") {
+          list = REELS; owned = state.ownedReels; eqId = state.reelId;
+          pickFn = (id) => { state.reelId = id; if (state.mode === "spin" && !checkSpinReady().ok) { state.mode = "float"; resetRound(); } };
+          buyFn = (it) => { state.ownedReels.push(it.id); state.reelId = it.id; };
+          statsFn = (it) => [`Скорость: x${it.speed.toFixed(2)}`, `Контроль: x${it.control.toFixed(2)}`, `Цена: $${it.price}`];
+        } else if (tab === "baits") {
+          list = BAITS; owned = state.ownedBaits; eqId = state.baitId;
+          pickFn = (id) => { state.baitId = id; if (state.mode === "spin" && !checkSpinReady().ok) { state.mode = "float"; resetRound(); } };
+          buyFn = (it) => { state.ownedBaits.push(it.id); state.baitId = it.id; };
+          statsFn = (it) => [`Тип: ${it.kind === "lure" ? "Воблер" : "Насадка"}`, `Клёв: x${it.biteBoost.toFixed(2)}`, `Цена: $${it.price}`];
+        } else if (tab === "skins") {
+          list = SKINS; owned = state.ownedSkins; eqId = state.skinId;
+          pickFn = (id) => { state.skinId = id; };
+          buyFn = (it) => { state.ownedSkins.push(it.id); state.skinId = it.id; };
+          statsFn = (it) => [`Вес: +${Math.round(it.sizeBonus * 100)}%`, `Сложность: -${Math.round(it.diffCut * 100)}%`, `Цена: $${it.price}`];
+        }
+
+        const selId = state.selectedShopId[tab];
+        const selectedItem = list.find((x) => x.id === selId) || list[0];
+        const isOwnSel = owned.includes(selectedItem.id);
+        const isEqSel = eqId === selectedItem.id;
+
+        renderInspector(shopBody, {
+          photoHtml: buildItemPhotoSVG(tab, selectedItem, 104, 78),
+          title: selectedItem.name,
+          desc: selectedItem.desc,
+          stats: statsFn(selectedItem),
+          btnClass: isEqSel ? "btn btn-sky" : (isOwnSel ? "btn btn-sky" : "btn btn-amber"),
+          btnText: isEqSel ? "Надето" : (isOwnSel ? "Надеть" : `Купить ($${selectedItem.price})`),
+          btnDisabled: isEqSel,
+          onAction: () => {
+            if (isOwnSel) {
+              pickFn(selectedItem.id);
+              updateUI();
+              renderShop();
+            } else if (state.balance >= selectedItem.price) {
+              state.balance -= selectedItem.price;
+              buyFn(selectedItem);
+              updateUI();
+              renderShop();
+            }
+          }
+        });
+
+        list.forEach((it) => {
+          const isOwn = owned.includes(it.id);
+          const isEq = eqId === it.id;
+          const isSel = it.id === selectedItem.id;
+          const card = document.createElement("div");
+          card.className = "card" + (isSel ? " selected" : "");
+          card.innerHTML = `
+            <div class="card-thumb">${buildItemPhotoSVG(tab, it, 64, 48)}</div>
+            <div class="card-info">
+              <div class="card-title">${it.name}</div>
+              <div class="card-sub">${isEq ? "Надето" : (isOwn ? "Куплено" : `$${it.price}`)}</div>
+            </div>
+          `;
+          card.addEventListener("click", () => {
+            state.selectedShopId[tab] = it.id;
+            renderShop();
+          });
+          shopBody.appendChild(card);
+        });
+      }
+
+      function renderKeepnet() {
+        keepnetBody.innerHTML = "";
+        if (!state.keepnet.length) {
+          keepnetBody.innerHTML = '<div class="card-sub">Садок пуст</div>';
+          return;
+        }
+        const total = state.keepnet.reduce((s, x) => s + x.price, 0);
+        const topCard = document.createElement("div");
+        topCard.className = "card";
+        topCard.innerHTML = `
+          <div class="card-info">
+            <div class="card-title">${state.keepnet.length} шт. — $${total}</div>
+          </div>
+        `;
+        const sellAll = document.createElement("button");
+        sellAll.type = "button";
+        sellAll.className = "btn btn-lime";
+        sellAll.textContent = `Продать всё (+$${total})`;
+        sellAll.addEventListener("click", () => {
+          state.balance += total;
+          state.keepnet = [];
+          updateUI();
+          renderKeepnet();
+        });
+        topCard.appendChild(sellAll);
+        keepnetBody.appendChild(topCard);
+
+        state.keepnet.forEach((f, idx) => {
+          const row = document.createElement("div");
+          row.className = "card";
+          row.innerHTML = `
+            <div class="card-info">
+              <div class="card-title">${f.name} — ${f.weight.toFixed(2)} кг</div>
+              <div class="card-sub">$${f.price}</div>
+            </div>
+          `;
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "btn btn-amber";
+          b.textContent = `Продать (+$${f.price})`;
+          b.addEventListener("click", () => {
+            state.balance += f.price;
+            state.keepnet.splice(idx, 1);
+            updateUI();
+            renderKeepnet();
+          });
+          row.appendChild(b);
+          keepnetBody.appendChild(row);
+        });
+      }
+
+      function updateUI() {
+        balVal.textContent = `$${state.balance}`;
+        const totalKg = state.keepnet.reduce((s, x) => s + x.weight, 0);
+        wtVal.textContent = `${totalKg.toFixed(1)} кг`;
+        countVal.textContent = String(state.keepnet.length);
+
+        modeBtn.textContent = state.mode === "spin" ? "Режим: Спиннинг" : "Режим: Поплавок";
+
+        mainBtn.classList.remove("strike", "pull");
+        if (state.phase === "idle") {
+          mainBtn.textContent = state.mode === "spin" ? "ЗАБРОСИТЬ СПИННИНГ" : "ЗАБРОСИТЬ ПОПЛАВОК";
+        } else if (state.phase === "casting") {
+          mainBtn.textContent = "ЗАБРАСЫВАЕМ";
+        } else if (state.phase === "retrieving") {
+          mainBtn.textContent = `ПРОВОДКА (${state.retrieveSteps}/${state.retrieveGoal})`;
+        } else if (state.phase === "waiting") {
+          mainBtn.textContent = "ОЖИДАНИЕ";
+        } else if (state.phase === "bite") {
+          mainBtn.textContent = "ПОДСЕКАЙ";
+          mainBtn.classList.add("strike");
+        } else if (state.phase === "fighting") {
+          mainBtn.textContent = "ТЯНУТЬ";
+          mainBtn.classList.add("pull");
+        }
+
+        const sp = checkSpinReady();
+        gearBar.textContent = `${getLoc().name} • ${getRod().name} • ${getLine().name} • ${getReel().name} • ${getBait().name}` + (sp.ok ? "" : ` • ${sp.missing.join(", ")}`);
+      }
+
+      function step(dt) {
+        state.time += dt;
+
+        if (state.popupTimer > 0) {
+          state.popupTimer -= dt;
+          if (state.popupTimer <= 0) catchPopup.classList.remove("show");
+        }
+
+        for (const f of state.fishList) {
+          f.nx += f.s * dt;
+          if (f.nx < 0.42) { f.nx = 0.42; f.s = Math.abs(f.s); }
+          if (f.nx > 0.94) { f.nx = 0.94; f.s = -Math.abs(f.s); }
+        }
+
+        state.wobble = Math.max(0, state.wobble - dt * 2.5);
+
+        if (state.phase === "casting") {
+          state.castTimer -= dt;
+          if (state.castTimer <= 0) {
+            state.phase = "retrieving";
+            updateUI();
+          }
+        } else if (state.phase === "waiting") {
+          const mult = state.fireflies > 0 ? 1.25 : 1.0;
+          state.waitTimer -= dt * mult;
+          state.bobberDip = Math.sin(state.time * 4) * 3;
+          if (state.waitTimer <= 0) {
+            state.phase = "bite";
+            state.biteTimer = 2.6;
+            updateUI();
+          }
+        } else if (state.phase === "bite") {
+          state.biteTimer -= dt;
+          state.bobberDip = 11 + Math.sin(state.time * 24) * 7;
+          if (state.biteTimer <= 0) {
+            catchFail();
+          }
+        } else if (state.phase === "fighting" && state.hookedFish) {
+          const f = state.hookedFish;
+          const rod = getRod();
+          const line = getLine();
+          const reel = getReel();
+          const skin = getSkin();
+
+          state.surgeTimer -= dt;
+          if (state.surgeTimer <= 0) {
+            state.surgeTimer = 0.55 + Math.random() * 0.7;
+            state.surge = Math.min(1, 0.35 + f.diff * 0.4);
+          }
+          state.surge = Math.max(0, state.surge - dt * 0.85);
+          state.burst = Math.max(0, state.burst - dt * 1.2);
+
+          const pullAway = (0.16 + f.diff * 0.14 + state.surge * 0.17) / Math.sqrt(reel.control);
+          const ease = 1 - skin.diffCut * 0.5;
+
+          if (state.pulling) {
+            const gain = (0.30 * rod.power * reel.speed + state.burst * 0.45) * ease;
+            state.progress += (gain - pullAway * 0.7) * dt;
+            const tensUp = (0.30 * f.diff * line.tensionMult + state.surge * 0.15) / reel.control;
+            state.tension += tensUp * dt;
+          } else {
+            state.progress -= pullAway * dt;
+            state.tension -= 0.34 * dt;
+          }
+
+          state.progress = Math.max(0, Math.min(1.05, state.progress));
+          state.tension = Math.max(0.05, Math.min(1.05, state.tension));
+
+          if (state.tension >= 0.99) { catchFail(); return; }
+          if (state.progress <= 0.01) { catchFail(); return; }
+          if (state.progress >= 1.0) { catchSuccess(); return; }
+        }
+      }
+
+      function drawFish(x, y, sz, col, dir, wag) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(wag);
+        ctx.scale(dir * (sz / 10), sz / 10);
+
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.moveTo(-11, 0);
+        ctx.lineTo(-19, -7);
+        ctx.lineTo(-16, 0);
+        ctx.lineTo(-19, 7);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 12, 7.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.arc(6.5, -2, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawWobbler(x, y, col, wag) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(wag);
+
+        ctx.fillStyle = "rgba(226, 232, 240, 0.85)";
+        ctx.beginPath();
+        ctx.ellipse(-10, 3, 4.5, 2.2, -0.45, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 11, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.arc(5.5, -1, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-3, 4.5);
+        ctx.lineTo(-3, 10);
+        ctx.moveTo(-6, 8);
+        ctx.lineTo(-3, 10);
+        ctx.lineTo(0, 8);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawFloatRig(bx, by, hookX, hookY, bait) {
+        ctx.strokeStyle = "#f472b6";
+        ctx.lineWidth = 4;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(hookX, hookY - 6);
+        ctx.quadraticCurveTo(hookX + 8, hookY + 2, hookX - 2, hookY + 9);
+        ctx.stroke();
+
+        if (bait && bait.kind === "bait") {
+          ctx.strokeStyle = bait.color;
+          ctx.lineWidth = 4.2;
+          ctx.beginPath();
+          ctx.moveTo(hookX - 2, hookY + 5);
+          ctx.quadraticCurveTo(hookX + 9, hookY + 9, hookX + 4, hookY + 15);
+          ctx.stroke();
+        }
+
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.fillStyle = "#ef4444";
+        ctx.beginPath();
+        ctx.ellipse(0, -6, 6, 5.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 6.5, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#f97316";
+        ctx.beginPath();
+        ctx.ellipse(0, 5.5, 5.5, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#f8fafc";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, -10);
+        ctx.lineTo(0, -17);
+        ctx.stroke();
+        if (state.fireflies > 0) {
+          ctx.fillStyle = "#bef264";
+          ctx.beginPath();
+          ctx.arc(0, -19, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawFightBars() {
+        if (state.phase !== "fighting") return;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const barW = Math.min(320, w * 0.72);
+        const bx = (w - barW) * 0.5;
+        const topY = h * 0.24;
+
+        ctx.fillStyle = "rgba(8, 16, 30, 0.88)";
+        ctx.beginPath();
+        ctx.roundRect(bx - 10, topY - 26, barW + 20, 68, 12);
+        ctx.fill();
+
+        ctx.fillStyle = "rgba(255,255,255,0.14)";
+        ctx.beginPath();
+        ctx.roundRect(bx, topY, barW, 12, 6);
+        ctx.fill();
+        ctx.fillStyle = "#22c55e";
+        ctx.beginPath();
+        ctx.roundRect(bx, topY, Math.max(0, Math.min(1, state.progress)) * barW, 12, 6);
+        ctx.fill();
+
+        ctx.fillStyle = "rgba(255,255,255,0.14)";
+        ctx.beginPath();
+        ctx.roundRect(bx, topY + 20, barW, 12, 6);
+        ctx.fill();
+        const t = Math.max(0, Math.min(1, state.tension));
+        ctx.fillStyle = t > 0.72 ? "#ef4444" : t > 0.45 ? "#f59e0b" : "#38bdf8";
+        ctx.beginPath();
+        ctx.roundRect(bx, topY + 20, t * barW, 12, 6);
+        ctx.fill();
+      }
+
+      function render() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const waterY = h * 0.46;
+        const cliffW = Math.min(126, Math.max(76, w * 0.27));
+        const loc = getLoc();
+        const skin = getSkin();
+        const rod = getRod();
+        const line = getLine();
+        const bait = getBait();
+
+        const sky = ctx.createLinearGradient(0, 0, 0, waterY);
+        sky.addColorStop(0, loc.skyTop);
+        sky.addColorStop(1, loc.skyBot);
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, waterY);
+
+        if (loc.night) {
+          for (const st of state.stars) {
+            const a = 0.4 + 0.6 * Math.sin(state.time * 3 + st.ph);
+            ctx.fillStyle = `rgba(255,255,255,${a.toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(st.nx * w, st.ny * h, st.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = "#fef9c3";
+          ctx.beginPath();
+          ctx.arc(w * 0.82, Math.max(82, h * 0.16), 20, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = loc.id === "sunset" ? "#fb923c" : "#fde047";
+          ctx.beginPath();
+          ctx.arc(w * 0.82, Math.max(88, h * 0.17), 22, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = loc.id === "sunset" ? "rgba(253,186,116,0.45)" : "rgba(255,255,255,0.88)";
+          const clouds = [
+            { cx: w * 0.42, cy: Math.max(108, h * 0.21), r: 16 },
+            { cx: w * 0.65, cy: Math.max(92, h * 0.18), r: 13 }
+          ];
+          for (const c of clouds) {
+            ctx.beginPath();
+            ctx.arc(c.cx, c.cy, c.r, 0, Math.PI * 2);
+            ctx.arc(c.cx + c.r * 0.9, c.cy - 3, c.r * 1.15, 0, Math.PI * 2);
+            ctx.arc(c.cx + c.r * 1.9, c.cy + 1, c.r * 0.9, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        const water = ctx.createLinearGradient(0, waterY, 0, h);
+        water.addColorStop(0, loc.waterTop);
+        water.addColorStop(1, loc.waterBot);
+        ctx.fillStyle = water;
+        ctx.fillRect(0, waterY, w, h - waterY);
+
+        for (const f of state.fishList) {
+          const fx = f.nx * w;
+          const fy = waterY + (f.ny - 0.46) * h + Math.sin(state.time * 2.4 + f.ph) * 4;
+          drawFish(fx, fy, f.sz, f.col, f.s >= 0 ? 1 : -1, Math.sin(state.time * 6 + f.ph) * 0.08);
+        }
+
+        const cliffTopY = h * 0.24;
+        const dirt = ctx.createLinearGradient(0, cliffTopY, 0, h);
+        dirt.addColorStop(0, "#915326");
+        dirt.addColorStop(1, "#592d0e");
+        ctx.fillStyle = dirt;
+        ctx.fillRect(0, cliffTopY, cliffW, h - cliffTopY);
+
+        ctx.fillStyle = "#53b832";
+        ctx.fillRect(0, cliffTopY - 4, cliffW, 8);
+
+        const px = cliffW * 0.36;
+        const py = cliffTopY - 4;
+
+        ctx.strokeStyle = "#1e293b";
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.moveTo(px - 4, py - 12);
+        ctx.lineTo(px - 6, py);
+        ctx.moveTo(px + 4, py - 12);
+        ctx.lineTo(px + 6, py);
+        ctx.stroke();
+
+        ctx.fillStyle = skin.shirt;
+        ctx.beginPath();
+        ctx.roundRect(px - 8, py - 30, 16, 19, 5);
+        ctx.fill();
+
+        ctx.fillStyle = "#f1c27d";
+        ctx.beginPath();
+        ctx.arc(px, py - 38, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = skin.hat;
+        ctx.beginPath();
+        ctx.arc(px, py - 41, 8, Math.PI, 0);
+        ctx.lineTo(px + 12, py - 40);
+        ctx.lineTo(px - 9, py - 40);
+        ctx.closePath();
+        ctx.fill();
+
+        const handX = px + 6;
+        const handY = py - 24;
+        const tipX = px + 44;
+        const tipY = py - 56;
+
+        ctx.strokeStyle = rod.color;
+        ctx.lineWidth = 3.6;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(handX, handY);
+        ctx.quadraticCurveTo(px + 25, py - 46, tipX, tipY);
+        ctx.stroke();
+
+        if (state.phase !== "idle") {
+          if (state.mode === "spin") {
+            const lx = state.phase === "fighting"
+              ? w * (0.66 - Math.max(0, Math.min(1, state.progress)) * 0.32)
+              : state.lureX;
+            const ly = state.phase === "fighting"
+              ? waterY + 54 + Math.sin(state.time * 12) * 8
+              : state.lureY;
+
+            ctx.strokeStyle = line.color;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(tipX, tipY);
+            ctx.lineTo(lx, ly);
+            ctx.stroke();
+
+            drawWobbler(lx, ly, bait.kind === "lure" ? bait.color : "#f97316", Math.sin(state.time * 22) * (0.14 + state.wobble * 0.25));
+
+            if (state.phase === "fighting" && state.hookedFish) {
+              drawFish(lx - 22, ly + Math.sin(state.time * 24) * 6, 13, state.hookedFish.color, -1, Math.sin(state.time * 24) * 0.24);
+            }
+          } else {
+            const bx = state.bobberX;
+            const by = waterY + state.bobberDip;
+            const hx = bx;
+            const hy = Math.min(h - 82, waterY + 86 + state.bobberDip * 0.3);
+
+            ctx.strokeStyle = line.color;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(tipX, tipY);
+            ctx.quadraticCurveTo((tipX + bx) * 0.55, by + 18, bx, by - 6);
+            ctx.moveTo(bx, by + 8);
+            ctx.lineTo(hx, hy - 6);
+            ctx.stroke();
+
+            drawFloatRig(bx, by, hx, hy, bait);
+
+            if (state.phase === "fighting" && state.hookedFish) {
+              const fx = hx - state.progress * 90;
+              drawFish(fx, hy + Math.sin(state.time * 22) * 5, 12, state.hookedFish.color, -1, Math.sin(state.time * 22) * 0.22);
+            }
+          }
+        }
+
+        drawFightBars();
+      }
+
+      let prev = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - prev) / 1000));
+        prev = now;
+        step(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      updateUI();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
